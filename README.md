@@ -11,7 +11,7 @@ A single self-contained page (`index.html`, no external libraries, no tracking) 
 Two companion pages sit next to it:
 
 - `brain.html`: 3D Brain Explorer
-- `synapse.html`: Synapse Explorer, a six-step animation of chemical neurotransmission (signal, calcium entry, release, binding, clearing, recycling) for serotonin, GABA, glutamate and noradrenaline. No libraries; respects reduced-motion settings
+- `synapse.html`: Synapse Explorer, a six-step animation of chemical neurotransmission (signal, calcium entry, release, binding, clearing, recycling) for serotonin, dopamine, GABA, glutamate and noradrenaline. No libraries; respects reduced-motion settings
 
 ## Add to skodoli.github.io
 
