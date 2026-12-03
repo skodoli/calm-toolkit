@@ -8,6 +8,11 @@ A single self-contained page (`index.html`, no external libraries, no tracking) 
 - Evidence summaries: NICE stepped care, exercise, newer treatments (TMS, home tDCS, esketamine, ECT, psilocybin, digital CBT), supplements, medicines
 - UK (Scotland and England) and US help lines, plus a full reference list
 
+Two companion pages sit next to it:
+
+- `brain.html`: 3D Brain Explorer
+- `synapse.html`: Synapse Explorer, a six-step animation of chemical neurotransmission (signal, calcium entry, release, binding, clearing, recycling) for serotonin, GABA, glutamate and noradrenaline. No libraries; respects reduced-motion settings
+
 ## Add to skodoli.github.io
 
 1. In your `skodoli.github.io` repo, create a folder `toolkit/` and put `index.html` in it.

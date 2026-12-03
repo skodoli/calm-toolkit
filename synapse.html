@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Synapse Explorer | Calm Toolkit</title>
+<meta name="description" content="Watch a nerve signal cross a synapse step by step: the impulse arrives, calcium flows in, neurotransmitter is released, binds receptors, is cleared and recycled. For serotonin, GABA, glutamate and noradrenaline.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap">
+<style>
+:root{
+  --bg:#0e1822; --bg2:#142331; --panel:#152634; --panel2:#1b3041; --ink:#e8f0f5; --muted:#9fb4c3;
+  --line:#26415a; --accent:#7cc4c0; --accent2:#a8d8d4; --good:#7bd389; --bad:#f08a8a;
+  --tx:#e7a8c6;
+  --font:"Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(ellipse at 35% 30%, #1d3446 0%, var(--bg) 70%);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5;overflow:hidden}
+a{color:var(--accent2)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.app{display:grid;grid-template-columns:minmax(0,1fr) 370px;grid-template-rows:auto minmax(0,1fr);height:100dvh}
+header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 85%,transparent)}
+header h1{font-size:19px;margin:0;font-weight:700;letter-spacing:.01em}
+header h1 span{color:var(--muted);font-weight:400;font-size:14px;margin-left:8px}
+.hlinks{display:flex;gap:8px}
+.back{text-decoration:none;font-weight:600;font-size:14px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;color:var(--ink);white-space:nowrap}
+.back:hover{border-color:var(--accent)}
+
+.stage{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column}
+.svgwrap{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:44px 12px 84px}
+.svgwrap svg{width:100%;height:100%;max-height:100%;display:block}
+.hint{position:absolute;top:12px;left:14px;font-size:13px;color:var(--muted);background:color-mix(in srgb,var(--bg) 60%,transparent);padding:4px 10px;border-radius:999px}
+.hint b{color:var(--ink)}
+
+.controls{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:14px;padding:10px 14px;backdrop-filter:blur(6px)}
+.ctl{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{background:none;border:0;padding:4px 10px;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#0e1822;font-weight:700}
+.iconbtn{background:none;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14px;cursor:pointer;color:var(--ink);font-weight:600}
+.iconbtn:hover{border-color:var(--accent)}
+.iconbtn.play{background:var(--accent);color:#0e1822;border-color:var(--accent);min-width:86px}
+.dots{display:flex;gap:6px}
+.dots button{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--muted);font-size:12px;cursor:pointer;padding:0}
+.dots button[aria-current=true]{background:color-mix(in srgb,var(--accent) 30%,transparent);border-color:var(--accent);color:var(--ink);font-weight:700}
+.chk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer}
+.chk input{accent-color:var(--accent)}
+
+aside{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow-y:auto}
+.sect{padding:14px 18px;border-bottom:1px solid var(--line)}
+.glabel{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:0 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chipbtn{display:inline-flex;align-items:center;gap:7px;background:none;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13.5px;color:var(--muted);cursor:pointer}
+.chipbtn[aria-pressed=true]{border-color:var(--accent);color:var(--ink);background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.chipbtn:hover{color:var(--ink)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+
+.stepcard{background:var(--panel2)}
+.stepno{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--accent2);font-weight:700}
+.stepcard h2{margin:2px 0 8px;font-size:21px;line-height:1.25}
+.stepcard p{margin:0 0 8px}
+.stepcard .well{background:color-mix(in srgb,var(--accent) 12%,transparent);border-left:3px solid var(--accent);padding:8px 10px;border-radius:0 8px 8px 0;font-size:14px}
+
+.txcard h3{margin:0 0 6px;font-size:17px;display:flex;align-items:center;gap:8px}
+.txcard dl{margin:0;display:grid;gap:8px}
+.txcard dt{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--accent2);font-weight:700}
+.txcard dd{margin:0;font-size:14.5px}
+.small{font-size:13px}
+.muted{color:var(--muted)}
+.notes p{margin:0 0 8px}
+.notes ol{margin:4px 0 0;padding-left:18px;font-size:12.5px;color:var(--muted)}
+.notes li{margin-bottom:4px}
+
+/* svg */
+.lbl{font-family:var(--font);font-size:13px;fill:var(--muted)}
+.lbl.strong{fill:var(--ink);font-weight:700}
+.txfill{fill:var(--tx)}
+.leader{stroke:var(--muted);stroke-width:1;opacity:.6}
+#labels{transition:opacity .25s}
+
+@media (max-width:820px){
+  body{overflow:auto}
+  .app{grid-template-columns:1fr;grid-template-rows:auto auto auto;height:auto}
+  .stage{height:68vh;min-height:430px}
+  .svgwrap{padding:40px 4px 118px}
+  aside{border-left:0;border-top:1px solid var(--line);overflow:visible}
+  header h1 span{display:none}
+  .controls{gap:8px 12px}
+  .lbl{font-size:21px}
+  .lbl:not(.strong){display:none}
+  .lbl.rl{transform:translateX(-30px)}
+}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Synapse Explorer <span>how one neuron passes a message to the next</span></h1>
+    <div class="hlinks">
+      <a class="back" href="brain.html">Brain</a>
+      <a class="back" href="./">← Calm Toolkit</a>
+    </div>
+  </header>
+
+  <main class="stage">
+    <div class="hint" id="hint"><b>Step 1</b> · Signal arrives</div>
+    <div class="svgwrap">
+      <svg id="syn" viewBox="0 0 800 620" role="img" aria-labelledby="svgTitle svgDesc">
+        <title id="svgTitle">Animated chemical synapse</title>
+        <desc id="svgDesc">A sending neuron's axon terminal at the top, a narrow gap called the synaptic cleft, and the receiving neuron below. The animation shows the six steps described in the side panel.</desc>
+        <defs>
+          <linearGradient id="preFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#23425a"/><stop offset="1" stop-color="#1d3a50"/>
+          </linearGradient>
+          <linearGradient id="postFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#1f3b4a"/><stop offset="1" stop-color="#172e3c"/>
+          </linearGradient>
+          <radialGradient id="postGlow" cx="50%" cy="0%" r="70%">
+            <stop offset="0" id="pg0" stop-color="#f2c46b" stop-opacity=".55"/>
+            <stop offset="1" id="pg1" stop-color="#f2c46b" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="apGrad">
+            <stop offset="0" stop-color="#fff3c4"/><stop offset=".45" stop-color="#f2c46b" stop-opacity=".8"/><stop offset="1" stop-color="#f2c46b" stop-opacity="0"/>
+          </radialGradient>
+          <clipPath id="postClip"><path id="postClipPath"/></clipPath>
+          <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
+        </defs>
+
+        <!-- receiving neuron -->
+        <path id="post" fill="url(#postFill)" stroke="#3f6a80" stroke-width="3"/>
+        <g clip-path="url(#postClip)">
+          <rect id="postGlowRect" x="140" y="330" width="520" height="300" fill="url(#postGlow)" opacity="0"/>
+          <rect id="wave" x="140" y="340" width="520" height="26" rx="13" fill="#f2c46b" opacity="0" filter="url(#soft)"/>
+        </g>
+
+        <!-- sending neuron -->
+        <path id="preGlowPath" fill="none" stroke="#f2c46b" stroke-width="10" opacity="0" filter="url(#soft)"/>
+        <path id="pre" fill="url(#preFill)" stroke="#4a7c96" stroke-width="3"/>
+
+        <!-- channels, receptors, transporter -->
+        <g id="caChannels"></g>
+        <g id="receptors"></g>
+        <g id="transporter"></g>
+
+        <!-- vesicles -->
+        <g id="staticVes"></g>
+        <g id="relVes"></g>
+
+        <!-- particles -->
+        <g id="caIons"></g>
+        <g id="postIons"></g>
+        <g id="mols"></g>
+
+        <!-- action potential -->
+        <circle id="ap" r="22" fill="url(#apGrad)" opacity="0"/>
+
+        <!-- labels -->
+        <g id="labels">
+          <text class="lbl strong" x="448" y="26">Axon</text>
+          <text class="lbl" x="448" y="44">carries the electrical signal</text>
+          <text class="lbl strong" x="40" y="104">Axon terminal</text>
+          <text class="lbl" x="40" y="122">(sending neuron)</text>
+          <line class="leader" x1="150" y1="116" x2="178" y2="130"/>
+
+          <text class="lbl strong rl" x="648" y="140">Vesicles</text>
+          <text class="lbl rl" x="648" y="158">packets of</text>
+          <text class="lbl rl" x="648" y="176" id="lblTx">serotonin</text>
+          <line class="leader" x1="644" y1="150" x2="578" y2="176"/>
+
+          <text class="lbl strong" x="16" y="292">Calcium</text>
+          <text class="lbl strong" x="16" y="310">channel</text>
+          <line class="leader" x1="84" y1="300" x2="240" y2="288"/>
+
+          <text class="lbl strong rl" x="664" y="296">Synaptic cleft</text>
+          <text class="lbl rl" x="664" y="314">about 20 nm wide</text>
+          <line class="leader" x1="660" y1="304" x2="600" y2="306"/>
+
+          <text class="lbl strong rl" x="664" y="246">Transporter</text>
+          <text class="lbl rl" x="664" y="264">pulls it back in</text>
+          <line class="leader" x1="660" y1="256" x2="566" y2="276"/>
+
+          <text class="lbl strong" x="16" y="372">Receptors</text>
+          <line class="leader" x1="86" y1="368" x2="336" y2="340"/>
+
+          <text class="lbl strong" x="16" y="560">Receiving neuron</text>
+          <text class="lbl" x="16" y="578">(dendrite)</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="controls" role="group" aria-label="Animation controls">
+      <button class="iconbtn" id="prev" aria-label="Previous step">‹ Back</button>
+      <button class="iconbtn play" id="play" aria-label="Play or pause">❚❚ Pause</button>
+      <button class="iconbtn" id="next" aria-label="Next step">Next ›</button>
+      <div class="dots" id="dots" aria-label="Jump to step"></div>
+      <div class="ctl">Speed
+        <div class="seg" id="speed">
+          <button data-s="1.8" aria-pressed="false">Slow</button>
+          <button data-s="1" aria-pressed="true">Normal</button>
+        </div>
+      </div>
+      <label class="chk"><input type="checkbox" id="showLabels" checked> Labels</label>
+    </div>
+  </main>
+
+  <aside>
+    <div class="sect">
+      <p class="glabel">Choose a messenger</p>
+      <div class="chips" id="txChips"></div>
+    </div>
+
+    <div class="sect stepcard" aria-live="polite">
+      <div class="stepno" id="stepNo">Step 1 of 6</div>
+      <h2 id="stepTitle">Signal arrives</h2>
+      <div id="stepBody"></div>
+    </div>
+
+    <div class="sect txcard">
+      <h3><span class="dot" id="txDot"></span><span id="txName">Serotonin</span></h3>
+      <dl id="txInfo"></dl>
+    </div>
+
+    <div class="sect notes small">
+      <p class="muted">A simplified teaching model, not to scale. A real synapse has hundreds of vesicles, many receptor types and helper cells (glia) around it. Use ← → to step, space to pause.</p>
+      <p class="glabel" style="margin-top:12px">Sources</p>
+      <ol>
+        <li>Purves D et al. (eds). <em>Neuroscience</em>, 6th ed. Oxford University Press, 2018. Chapters 5–6 (synaptic transmission, neurotransmitters).</li>
+        <li>Kandel ER et al. (eds). <em>Principles of Neural Science</em>, 6th ed. McGraw Hill, 2021. Part III (synaptic transmission).</li>
+        <li>Südhof TC (2013). Neurotransmitter release: the last millisecond in the life of a synaptic vesicle. <em>Neuron</em> 80:675–90. <a href="https://doi.org/10.1016/j.neuron.2013.10.022">doi:10.1016/j.neuron.2013.10.022</a></li>
+        <li>Moncrieff J et al. (2023). The serotonin theory of depression: a systematic umbrella review of the evidence. <em>Molecular Psychiatry</em> 28:3243–56. <a href="https://doi.org/10.1038/s41380-022-01661-0">doi:10.1038/s41380-022-01661-0</a></li>
+      </ol>
+    </div>
+  </aside>
+</div>
+
+<script>
+(function(){
+'use strict';
+const NS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);
+const el=(tag,attrs,parent)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;};
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const seg=(t,a,b)=>clamp((t-a)/(b-a),0,1);
+const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+const lerp=(a,b,u)=>a+(b-a)*u;
+const mix=(a,b,u)=>{const h=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));const A=h(a),B=h(b);return 'rgb('+A.map((v,i)=>Math.round(lerp(v,B[i],u))).join(',')+')';};
+const lerpP=(p,q,u)=>[lerp(p[0],q[0],u),lerp(p[1],q[1],u)];
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------------- content ---------------- */
+const TX={
+  serotonin:{name:'Serotonin',short:'serotonin',color:'#e7a8c6',ion:'+',effect:'mod',
+    clearer:'the serotonin transporter (SERT)',enzyme:'monoamine oxidase (MAO)',
+    info:[
+      ['Where it comes from','Made from the amino acid tryptophan by a small cluster of neurons in the brainstem (the raphe nuclei), which send fibres across almost the whole brain.'],
+      ['What it does','Tunes mood, sleep, appetite and how strongly we react to threat or setbacks. It works more like a volume control on other circuits than an on/off switch.'],
+      ['Receptors','At least 14 types. Most start a slower chain of chemical signals inside the cell rather than opening a channel directly; the animation simplifies this.'],
+      ['Link to this toolkit','SSRI antidepressants block the serotonin transporter, so serotonin stays in the cleft longer. A 2023 review found no good evidence that depression is simply caused by "low serotonin"; SSRIs still help many people, probably through slower changes in brain circuits over weeks.']
+    ]},
+  gaba:{name:'GABA',short:'GABA',color:'#86b7dd',ion:'−',effect:'inhibit',
+    clearer:'GABA transporters (GATs) on neurons and nearby glial cells',enzyme:'GABA transaminase',
+    info:[
+      ['Where it comes from','Made from glutamate by inhibitory neurons found throughout the brain and spinal cord.'],
+      ['What it does','The brain\'s main brake. It makes the receiving neuron less likely to fire, which keeps excitement in balance.'],
+      ['Receptors','GABA-A receptors are channels that let negative chloride ions in (shown here). GABA-B receptors act more slowly through signals inside the cell.'],
+      ['Link to this toolkit','Benzodiazepines (such as diazepam) and alcohol strengthen GABA-A receptors. That is why they calm quickly, and also why tolerance and dependence build with regular use.']
+    ]},
+  glutamate:{name:'Glutamate',short:'glutamate',color:'#f0a36b',ion:'+',effect:'excite',
+    clearer:'transporters, mostly on nearby support cells called astrocytes',enzyme:'astrocytes, which turn it into glutamine and hand it back to the neuron',
+    info:[
+      ['Where it comes from','The most common messenger in the brain. Most neurons in the cortex use it.'],
+      ['What it does','The main accelerator. It excites the receiving neuron and drives learning and memory by strengthening connections that are used often.'],
+      ['Receptors','AMPA receptors let positive sodium ions in (shown here). NMDA receptors also let calcium in and are central to forming new connections.'],
+      ['Link to this toolkit','Ketamine and esketamine block NMDA receptors and are thought to trigger a burst of new connections, which may explain their fast effect in treatment-resistant depression. Too much glutamate damages neurons, so clearing it quickly matters.']
+    ]},
+  noradrenaline:{name:'Noradrenaline',short:'noradrenaline',color:'#ef7b7b',ion:'+',effect:'mod',
+    clearer:'the noradrenaline transporter (NET)',enzyme:'MAO and COMT',
+    info:[
+      ['Where it comes from','Mainly a small brainstem nucleus, the locus coeruleus, with fibres reaching the whole brain. Also called norepinephrine.'],
+      ['What it does','Alertness, attention and the fight-or-flight state. A surge during stress sharpens focus on threat; in the body it raises heart rate.'],
+      ['Receptors','Alpha and beta receptors, all of which act through signals inside the cell rather than opening a channel directly; the animation simplifies this.'],
+      ['Link to this toolkit','SNRIs (such as venlafaxine and duloxetine) block both the serotonin and noradrenaline transporters. Beta-blockers dampen noradrenaline\'s effects on the heart, which is why they ease the physical shakes of performance anxiety.']
+    ]}
+};
+const EFFECT={
+  excite:{glow:'#f2c46b',text:'Positive ions rush in and push the receiving neuron towards firing its own signal.'},
+  inhibit:{glow:'#7fb8ff',text:'Negative chloride ions flow in, making the receiving neuron calmer and less likely to fire.'},
+  mod:{glow:'#c9a6f0',text:'The receiving neuron\'s activity is nudged up or down, changing how it responds to its other inputs.'}
+};
+const STEPS=[
+  {title:'Signal arrives',dur:2600,body:T=>`<p>An electrical impulse, the <b>action potential</b>, races down the axon of the sending neuron. In insulated fibres it can travel at up to about 100 metres per second.</p><p>Neurons do not touch. When the impulse reaches the axon terminal it has to be turned into a chemical message to cross the gap.</p>`},
+  {title:'Calcium rushes in',dur:2700,body:T=>`<p>The change in voltage opens <b>calcium channels</b> in the terminal's membrane. Calcium is far more concentrated outside the cell, so it floods in.</p><p>Calcium is the trigger: it prompts <b>vesicles</b>, tiny bubbles each holding thousands of ${T.short} molecules, to dock at the membrane.</p>`},
+  {title:`Release`,dur:2900,body:T=>`<p>The vesicles fuse with the membrane and empty their ${T.short} into the <b>synaptic cleft</b>, a gap of about 20 nanometres, roughly 1/4000 the width of a hair.</p><p class="well">From impulse to release takes well under a millisecond.</p>`},
+  {title:'Binding',dur:3300,body:T=>`<p>${T.name} molecules drift across and fit into <b>receptors</b> on the receiving neuron, like keys in locks.</p><p>${EFFECT[T.effect].text}</p><p class="muted small">Each receiving neuron adds up thousands of these inputs, exciting and calming, and fires only if the total crosses a threshold.</p>`},
+  {title:'Clearing the gap',dur:3500,body:T=>`<p>The message must stop quickly, or the next signal would be blurred. ${T.name} lets go of the receptors and is removed by ${T.clearer}.</p><p>Some is broken down by ${T.enzyme}.</p><p class="well">Many medicines act at this step by slowing clearance, so the messenger stays in the gap for longer.</p>`},
+  {title:'Recycling',dur:2900,body:T=>`<p>${T.name} taken back into the terminal is repacked into new vesicles, and fresh molecules are made to replace what was broken down.</p><p>The whole cycle takes a few milliseconds and some neurons repeat it hundreds of times a second. Over days and weeks, synapses that are used often grow stronger, which is the basis of learning and of change in therapy.</p>`}
+];
+
+/* ---------------- geometry ---------------- */
+const PRE='M372 -10 V58 C372 72 360 80 340 80 H250 C198 80 170 110 170 160 V228 C170 262 190 280 230 282 H570 C610 280 630 262 630 228 V160 C630 110 602 80 550 80 H460 C440 80 428 72 428 58 V-10 Z';
+const POST='M150 640 V382 C150 346 176 332 222 332 H578 C624 332 650 346 650 382 V640 Z';
+$('pre').setAttribute('d',PRE); $('preGlowPath').setAttribute('d',PRE);
+$('post').setAttribute('d',POST); $('postClipPath').setAttribute('d',POST);
+
+const CA_X=[255,505];
+const REC_X=[345,390,435,480];
+const TR_X=555;
+const REL_HOME=[[365,212],[440,222]];
+const REL_DOCK=[[370,262],[438,262]];
+const STATIC_VES=[[252,150],[312,122],[400,150],[492,128],[558,176],[292,212],[520,226]];
+const VR=17;
+
+// seeded random
+let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
+const HEX=[...Array(6)].map((_,k)=>[Math.cos(k*Math.PI/3+.4)*8.5,Math.sin(k*Math.PI/3+.4)*8.5]);
+const N=12;
+const C=[],P=[],WOB=[];
+for(let i=0;i<N;i++){
+  C.push([300+rnd()*230,292+rnd()*28]);
+  P.push([505+rnd()*70,206+rnd()*42]);
+  WOB.push(rnd()*6.28);
+}
+// receptor-bound molecules start near their receptors
+for(let i=0;i<4;i++) C[i]=[REC_X[i]+(rnd()-.5)*30,296+rnd()*10];
+const FADE=new Set([5,9]);
+const CLEAR_ORDER=[...Array(N).keys()].filter(i=>!FADE.has(i));
+
+/* ---------------- build static svg ---------------- */
+const caG=$('caChannels'), recG=$('receptors'), trG=$('transporter');
+const caParts=CA_X.map(x=>{
+  const g=el('g',{},caG);
+  const l=el('rect',{x:x-11,y:272,width:8,height:20,rx:3,fill:'#6f8fa3'},g);
+  const r=el('rect',{x:x+3,y:272,width:8,height:20,rx:3,fill:'#6f8fa3'},g);
+  return [l,r];
+});
+const recParts=REC_X.map(x=>{
+  const g=el('g',{},recG);
+  const l=el('path',{d:`M${x-12} 342 V330 C${x-12} 323 ${x-8} 320 ${x-4} 320 V342 Z`,fill:'#5e7f92'},g);
+  const r=el('path',{d:`M${x+12} 342 V330 C${x+12} 323 ${x+8} 320 ${x+4} 320 V342 Z`,fill:'#5e7f92'},g);
+  return [l,r];
+});
+const trBody=el('path',{d:`M${TR_X-14} 292 V274 C${TR_X-14} 268 ${TR_X-6} 266 ${TR_X} 270 C${TR_X+6} 266 ${TR_X+14} 268 ${TR_X+14} 274 V292 C${TR_X+8} 288 ${TR_X-8} 288 ${TR_X-14} 292 Z`,fill:'#6c8a7d'},trG);
+
+const svG=$('staticVes');
+STATIC_VES.forEach(([x,y],j)=>{
+  el('circle',{cx:x,cy:y,r:VR,fill:'#2c5270',stroke:'#5f93b2','stroke-width':2},svG);
+  HEX.forEach(([dx,dy],k)=>{ if((k+j)%2===0||k<4) el('circle',{cx:x+dx,cy:y+dy,r:3,class:'txfill'},svG); });
+});
+const relVes=REL_HOME.map(()=>el('circle',{r:VR,fill:'#2c5270',stroke:'#5f93b2','stroke-width':2},$('relVes')));
+
+const caIons=[...Array(6)].map((_,j)=>{
+  const g=el('g',{},$('caIons'));
+  el('circle',{r:5.5,fill:'#f5d76e'},g);
+  return g;
+});
+const caStart=j=>[CA_X[j%2]+((j>>1)-1)*13,312+(j%3)*6];
+const caEnd=j=>[CA_X[j%2]+((j>>1)-1)*16,236+(j%2)*8];
+const caMid=j=>[CA_X[j%2],281];
+
+const postIons=REC_X.map(()=>{
+  const g=el('g',{},$('postIons'));
+  const c=el('circle',{r:7,fill:'#f2c46b'},g);
+  const t=el('text',{'text-anchor':'middle',y:4.5,'font-size':13,'font-weight':700,fill:'#0e1822','font-family':'Nunito,sans-serif'},g);
+  t.textContent='+';
+  return {g,c,t};
+});
+const mols=[...Array(N)].map(()=>el('circle',{r:3.6,class:'txfill'},$('mols')));
+
+/* ---------------- state ---------------- */
+let step=0,t=0,playing=!reduceMotion,speed=1,tx='serotonin',last=null,hold=0;
+
+/* ---------------- render ---------------- */
+function vesCenter(v,s,tt){
+  if(s===0) return REL_HOME[v];
+  if(s===1) return lerpP(REL_HOME[v],REL_DOCK[v],ease(seg(tt,.25,.9)));
+  if(s===2) return lerpP(REL_DOCK[v],[REL_DOCK[v][0],276],ease(seg(tt,0,.3)));
+  return REL_HOME[v];
+}
+function molState(i,s,tt){
+  const v=i<6?0:1,k=i%6,off=HEX[k];
+  const inVes=(c)=>[c[0]+off[0],c[1]+off[1]];
+  if(s<=1) return {p:inVes(vesCenter(v,s,tt)),o:1};
+  if(s===2){
+    const fused=inVes([REL_DOCK[v][0],276]);
+    const p0=inVes(vesCenter(v,2,tt));
+    const u=ease(seg(tt,.24+k*.03,.88));
+    return {p:u>0?lerpP(fused,C[i],u):p0,o:1};
+  }
+  const wob=(tt2)=>[Math.sin(tt2*6+WOB[i])*4,Math.cos(tt2*5+WOB[i])*2.5];
+  if(s===3){
+    if(i<4){ const u=ease(seg(tt,.05+i*.07,.42+i*.07)); return {p:lerpP(C[i],[REC_X[i],318],u),o:1}; }
+    const w=wob(tt); return {p:[C[i][0]+w[0],C[i][1]+w[1]],o:1};
+  }
+  const S=i<4?[REC_X[i],318]:(()=>{const w=wob(1);return [C[i][0]+w[0],C[i][1]+w[1]];})();
+  if(s===4){
+    if(FADE.has(i)) return {p:S,o:1-seg(tt,.35,.75),broken:seg(tt,.2,.4)};
+    const j=CLEAR_ORDER.indexOf(i), a=.04+j*.065, u=seg(tt,a,a+.42);
+    const TIN=[TR_X,300],TOUT=[TR_X,258];
+    let p;
+    if(u<.5)p=lerpP(S,TIN,ease(u*2)); else if(u<.72)p=lerpP(TIN,TOUT,(u-.5)/.22); else p=lerpP(TOUT,P[i],ease((u-.72)/.28));
+    return {p,o:1,thru:u>.45&&u<.75};
+  }
+  // s===5
+  const home=inVes(REL_HOME[v]);
+  if(FADE.has(i)) return {p:home,o:seg(tt,.45,.85)};
+  return {p:lerpP(P[i],home,ease(seg(tt,.08+k*.05,.75+k*.03))),o:1};
+}
+
+function render(){
+  const s=step,tt=t,T=TX[tx],eff=EFFECT[T.effect];
+
+  // action potential
+  const ap=$('ap');
+  if(s===0){ ap.setAttribute('cx',400); ap.setAttribute('cy',lerp(-14,70,ease(seg(tt,0,.55)))); ap.setAttribute('opacity',tt<.6?1:1-seg(tt,.6,.75)); }
+  else ap.setAttribute('opacity',0);
+  const pg=s===0?seg(tt,.45,.75)*.8:s===1?(1-seg(tt,.4,.9))*.8:0;
+  $('preGlowPath').setAttribute('opacity',pg);
+
+  // calcium channels
+  const caOpen=(s===1&&tt>.08)||(s===2&&tt<.55);
+  caParts.forEach(([l,r],j)=>{
+    const x=CA_X[j], sh=caOpen?4:0;
+    l.setAttribute('x',x-11-sh); r.setAttribute('x',x+3+sh);
+    l.setAttribute('fill',caOpen?'#d8bf5c':'#6f8fa3'); r.setAttribute('fill',caOpen?'#d8bf5c':'#6f8fa3');
+  });
+  caIons.forEach((g,j)=>{
+    let p=caStart(j),o=.85;
+    if(s===1){const u=seg(tt,.08+j*.07,.6+j*.07); p=u<.5?lerpP(caStart(j),caMid(j),ease(u*2)):lerpP(caMid(j),caEnd(j),ease((u-.5)*2));}
+    else if(s===2){p=caEnd(j);o=1-seg(tt,0,.55);}
+    else if(s===3||s===4){o=0;}
+    else if(s===5){o=seg(tt,.7,.85)*.85;}
+    g.setAttribute('transform',`translate(${p[0]},${p[1]})`); g.setAttribute('opacity',o);
+  });
+
+  // release vesicles
+  relVes.forEach((c,v)=>{
+    let r=VR,o=1,p=vesCenter(v,s,tt);
+    if(s===2){const f=seg(tt,.22,.5); r=VR*(1-f*.7); o=1-f;}
+    else if(s===3||s===4){o=0;}
+    else if(s===5){r=VR*ease(seg(tt,0,.45)); o=seg(tt,0,.3);}
+    c.setAttribute('cx',p[0]);c.setAttribute('cy',p[1]);c.setAttribute('r',Math.max(r,.01));c.setAttribute('opacity',o);
+  });
+
+  // molecules
+  let thru=false;
+  mols.forEach((m,i)=>{
+    const st=molState(i,s,tt);
+    m.setAttribute('cx',st.p[0]); m.setAttribute('cy',st.p[1]); m.setAttribute('opacity',st.o);
+    m.style.fill=st.broken?mix(T.color,'#7a6a5a',st.broken*.7):'';
+    if(st.thru)thru=true;
+  });
+  trBody.setAttribute('fill',thru?T.color:'#6c8a7d');
+
+  // receptors
+  recParts.forEach((pair,i)=>{
+    let a=0;
+    if(s===3)a=seg(tt,.42+i*.07,.48+i*.07);
+    else if(s===4)a=i<4?1-seg(tt,0,.18):0;
+    const sh=a*3;
+    pair[0].setAttribute('transform',`translate(${-sh},0)`); pair[1].setAttribute('transform',`translate(${sh},0)`);
+    const col=a>.5?eff.glow:'#5e7f92';
+    pair[0].setAttribute('fill',col); pair[1].setAttribute('fill',col);
+  });
+
+  // ions through receptors
+  postIons.forEach((ion,i)=>{
+    let o=0,y=300;
+    if(s===3){const u=seg(tt,.5+i*.06,.86+i*.03); y=lerp(300,410,ease(u)); o=Math.sin(Math.PI*u);}
+    ion.g.setAttribute('transform',`translate(${REC_X[i]},${y})`); ion.g.setAttribute('opacity',o);
+    ion.c.setAttribute('fill',eff.glow); ion.t.textContent=T.ion;
+  });
+
+  // post-synaptic response
+  $('pg0').setAttribute('stop-color',eff.glow); $('pg1').setAttribute('stop-color',eff.glow);
+  $('wave').setAttribute('fill',eff.glow);
+  let gI=0; if(s===3)gI=ease(seg(tt,.5,.9)); else if(s===4)gI=1-seg(tt,0,.5);
+  $('postGlowRect').setAttribute('opacity',gI);
+  const w=$('wave');
+  if(s===3&&tt>.6){const u=seg(tt,.6,1); w.setAttribute('y',lerp(340,620,u)); w.setAttribute('opacity',(1-u)*.85);}
+  else w.setAttribute('opacity',0);
+}
+
+/* ---------------- ui ---------------- */
+function setText(){
+  const T=TX[tx],S=STEPS[step];
+  $('stepNo').textContent=`Step ${step+1} of ${STEPS.length}`;
+  $('stepTitle').textContent=S.title;
+  $('stepBody').innerHTML=S.body(T);
+  $('hint').innerHTML=`<b>Step ${step+1}</b> · ${S.title}`;
+  [...$('dots').children].forEach((b,i)=>b.setAttribute('aria-current',i===step));
+}
+function setTx(key){
+  tx=key; const T=TX[tx];
+  document.documentElement.style.setProperty('--tx',T.color);
+  $('txDot').style.background=T.color; $('txName').textContent=T.name; $('lblTx').textContent=T.short;
+  $('txInfo').innerHTML=T.info.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('');
+  [...$('txChips').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===key));
+  setText(); render();
+}
+function go(n,keepT){ step=(n+STEPS.length)%STEPS.length; t=keepT?t:(reduceMotion||!playing?1:0); hold=0; setText(); render(); }
+function setPlaying(p){ playing=p; $('play').textContent=p?'❚❚ Pause':'▶ Play'; if(p&&t>=1){go(step+1);} last=null; }
+
+Object.entries(TX).forEach(([k,T])=>{
+  const b=document.createElement('button'); b.className='chipbtn'; b.dataset.k=k;
+  b.innerHTML=`<span class="dot" style="background:${T.color}"></span>${T.name}`;
+  b.onclick=()=>setTx(k); $('txChips').appendChild(b);
+});
+STEPS.forEach((S,i)=>{
+  const b=document.createElement('button'); b.textContent=i+1; b.title=S.title; b.setAttribute('aria-label',`Step ${i+1}: ${S.title}`);
+  b.onclick=()=>{go(i); if(playing)t=0;}; $('dots').appendChild(b);
+});
+$('prev').onclick=()=>{go(step-1); if(playing)t=0;};
+$('next').onclick=()=>{go(step+1); if(playing)t=0;};
+$('play').onclick=()=>setPlaying(!playing);
+[...$('speed').children].forEach(b=>b.onclick=()=>{speed=+b.dataset.s;[...$('speed').children].forEach(x=>x.setAttribute('aria-pressed',x===b));});
+$('showLabels').onchange=e=>$('labels').style.opacity=e.target.checked?1:0;
+document.addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input'))return;
+  if(e.key==='ArrowRight'){$('next').click();e.preventDefault();}
+  else if(e.key==='ArrowLeft'){$('prev').click();e.preventDefault();}
+  else if(e.key===' '){setPlaying(!playing);e.preventDefault();}
+});
+
+function frame(now){
+  if(playing){
+    if(last!==null){
+      const dt=Math.min(now-last,100);
+      if(t<1){ t=Math.min(1,t+dt/(STEPS[step].dur*speed)); }
+      else { hold+=dt; if(hold>900*speed){ go(step+1); t=0; } }
+      render();
+    }
+    last=now;
+  }
+  requestAnimationFrame(frame);
+}
+if(reduceMotion){ t=1; $('play').textContent='▶ Play'; }
+setTx('serotonin');
+requestAnimationFrame(frame);
+// for testing
+window.__syn={go:(n,tt)=>{step=n;t=tt;setText();render();},setTx,pause:()=>setPlaying(false)};
+})();
+</script>
+</body>
+</html>
